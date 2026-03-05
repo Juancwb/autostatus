@@ -1,0 +1,72 @@
+services:
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: autostatus-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx:/etc/nginx/conf.d
+      - ./backend:/var/www/backend
+    depends_on:
+      - php
+      - node
+    networks:
+      - autostatus
+
+  php:
+    build:
+      context: ./docker/php
+    container_name: autostatus-php
+    user: "1000:1000"
+    volumes:
+      - ./backend:/var/www/backend
+    networks:
+      - autostatus
+
+  node:
+    image: node:20.19-alpine
+    container_name: autostatus-node
+    user: "1000:1000"
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    networks:
+      - autostatus
+
+  postgres:
+    image: postgres:16.4
+    container_name: autostatus-postgres
+    environment:
+      POSTGRES_DB: autostatus
+      POSTGRES_USER: autostatus
+      POSTGRES_PASSWORD: autostatus
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - autostatus
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: autostatus-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - autostatus
+
+  mailpit:
+    image: axllent/mailpit:v1.20
+    container_name: autostatus-mailpit
+    ports:
+      - "8025:8025"
+    networks:
+      - autostatus
+
+volumes:
+  postgres_data:
+
+networks:
+  autostatus:
