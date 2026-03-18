@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost/api',
-    withCredentials: true, // Isso garante que o navegador envie o cookie HttpOnly
+    baseURL: 'http://api.autostatus.local/api',
+    withCredentials: true,
     headers: {
         'Accept': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',

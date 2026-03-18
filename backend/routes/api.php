@@ -20,9 +20,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/logout', [AuthController::class, 'logout']);
         });
 
-        Route::middleware('auth:sanctum')->group(function () {
-            Route::get('/me', [AuthController::class, 'me']);
-        });
+        Route::middleware('auth:sanctum')->get('/me', [AuthController::class, 'me']);
     });
 
     Route::middleware('auth:sanctum')->group(function () {

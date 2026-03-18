@@ -28,12 +28,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const storageUser = localStorage.getItem('@AutoStatus:user');
 
             if (storageUser) {
-                setUser(JSON.parse(storageUser));
+                const parsedUser = JSON.parse(storageUser);
+                setUser(parsedUser);
+                
                 try {
+                    // Tentamos validar a sessão no servidor se tivermos um usuário no storage
                     const response = await api.get('/v1/auth/me');
                     setUser(response.data.data);
-                } catch (error) {
-                    signOut();
+                } catch (error: any) {
+                    // Só limpamos o storage se for um erro de autenticação real (401)
+                    if (error.response?.status === 401) {
+                        signOut();
+                    }
                 }
             }
             setLoading(false);

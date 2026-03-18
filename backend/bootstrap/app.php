@@ -16,9 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             EnsureFrontendRequestsAreStateful::class,
         ]);
+        
+        $middleware->statefulApi();
 
         $middleware->validateCsrfTokens(except: [
             'api/*',
+            'api/v1/*',
             'sanctum/csrf-cookie',
         ]);
     })

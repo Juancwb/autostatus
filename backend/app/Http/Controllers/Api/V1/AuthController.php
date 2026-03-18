@@ -35,7 +35,7 @@ class AuthController extends Controller
 
         $user->companies()->attach($company->id, ['role' => 'owner']);
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
 
         return response()->json([
             'data' => [
@@ -51,7 +51,7 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        if (! Auth::attempt($request->only('email', 'password'))) {
+        if (! Auth::guard('web')->attempt($request->only('email', 'password'))) {
             throw ValidationException::withMessages([
                 'email' => ['Credenciais incorretas.'],
             ]);
@@ -61,7 +61,7 @@ class AuthController extends Controller
 
         return response()->json([
             'data' => [
-                'user' => new UserResource(Auth::user())
+                'user' => new UserResource(Auth::guard('web')->user())
             ]
         ]);
     }
