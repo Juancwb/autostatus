@@ -1,35 +1,53 @@
-import { useEffect, useState } from 'react'
-import { api, csrf } from './lib/api';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
+import { Login } from './pages/Login.tsx';
+import { Register } from './pages/Register.tsx';
+import { Dashboard } from './pages/Dashboard.tsx';
+import { Vehicles } from './pages/Vehicles.tsx';
+import { Companies } from './pages/Companies.tsx';
+import { Layout } from './components/Layout.tsx';
+import type { ReactNode } from 'react';
 
-type Health = {
-  status: string;
-  app: string;
+const PrivateRoute = ({ children }: { children: ReactNode }) => {
+  const { signed, loading } = useAuth();
+  if (loading) return <div className="loading-screen">Carregando...</div>;
+  return signed ? <Layout>{children}</Layout> : <Navigate to="/login" replace />;
 };
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        await csrf();
-        const response = await api.get<Health>("/api/v1/health");
-        setHealth(response.data);
-      } catch (err: any) {
-        setError(err?.message ?? "Erro desconhecido");
-        console.error(err);
-      }
-    })();
-  }, []);
-
   return (
-    <div style={{ padding: "2rem" }}>
-      <h1>Essa porra foi feita em react</h1>
-
-      {error && <p><strong>Erro:</strong> {error}</p>}
-
-      <pre>{JSON.stringify(health, null, 2)}</pre>
-    </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route
+            path="/dashboard"
+            element={
+              <PrivateRoute>
+                <Dashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/vehicles"
+            element={
+              <PrivateRoute>
+                <Vehicles />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/companies"
+            element={
+              <PrivateRoute>
+                <Companies />
+              </PrivateRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

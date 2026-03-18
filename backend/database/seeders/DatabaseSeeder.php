@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Company;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,11 +17,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $admin = User::firstOrCreate([
+            'email' => 'juancwb1@gmail.com'
+        ], [
+            'name' => 'Juan Carlo',
+            'is_admin' => true,
+            'password' => Hash::make('password'),
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $company = Company::firstOrCreate([
+            'owner_id' => $admin->id
+        ], [
+            'name' => 'Central Frota (Admin)',
+        ]);
+
+        $admin->companies()->syncWithoutDetaching([
+            $company->id => ['role' => 'owner']
         ]);
     }
 }

@@ -15,11 +15,11 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie', 'login', 'logout'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'login', 'logout', 'v1/auth/*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://app.autostatus.local'],
+    'allowed_origins' => ['http://localhost:5173', 'http://app.autostatus.local'],
 
     'allowed_origins_patterns' => [],
 
