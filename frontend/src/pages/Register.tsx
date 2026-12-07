@@ -95,7 +95,7 @@ export function Register() {
                             id="password"
                             type="password"
                             className="form-control"
-                            placeholder="Mínimo 8 caracteres, com letras e números"
+                            placeholder="Mín. 8, com letras e números"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={loading}

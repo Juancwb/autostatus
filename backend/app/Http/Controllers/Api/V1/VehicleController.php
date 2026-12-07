@@ -107,7 +107,7 @@ class VehicleController extends Controller
 
         if (isset($data['mileage']) && $data['mileage'] < $vehicle->mileage) {
             throw ValidationException::withMessages([
-                'mileage' => 'A quilometragem não pode ser menor que a atual ('.$vehicle->mileage.' km).',
+                'mileage' => 'A quilometragem não pode ser menor que a atual ('.number_format($vehicle->mileage, 0, ',', '.').' km).',
             ]);
         }
 

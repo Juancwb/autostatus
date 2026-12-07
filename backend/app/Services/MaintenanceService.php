@@ -21,7 +21,13 @@ class MaintenanceService
             $maintenance->fill($data);
 
             if ($maintenance->status === Maintenance::STATUS_DONE && ! $maintenance->completed_at) {
-                $maintenance->completed_at = now()->toDateString();
+                $maintenance->completed_at = now()->startOfDay();
+
+                // Concluída antes do dia agendado: foi antecipada, então a data
+                // agendada acompanha (evita "concluída antes de agendada").
+                if ($maintenance->scheduled_at && $maintenance->completed_at->lt($maintenance->scheduled_at)) {
+                    $maintenance->scheduled_at = $maintenance->completed_at;
+                }
             }
 
             if ($maintenance->status !== Maintenance::STATUS_DONE) {

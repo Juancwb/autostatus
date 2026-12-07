@@ -111,8 +111,9 @@ export function Maintenances() {
     }
 
     async function handleComplete(m: Maintenance) {
+        if (!confirm(`Concluir a manutenção "${m.description}" do veículo ${m.vehicle?.plate}?`)) return;
         try {
-            await save(m, { status: 'concluida' }, 'Manutenção concluída. Veículo liberado.');
+            await save(m, { status: 'concluida' }, 'Manutenção concluída.');
         } catch (error) {
             toast.error(getErrorMessage(error, 'Erro ao concluir a manutenção.'));
         }

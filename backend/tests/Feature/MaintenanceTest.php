@@ -114,4 +114,19 @@ class MaintenanceTest extends TestCase
 
         $this->assertSame('disponivel', $vehicle->fresh()->status);
     }
+
+    public function test_concluir_antes_da_data_agendada_antecipa_o_agendamento(): void
+    {
+        [, $company] = $this->actingAsOwner();
+        $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+        $maintenance = Maintenance::factory()->create([
+            'vehicle_id' => $vehicle->id, 'status' => 'agendada',
+            'scheduled_at' => now()->addDays(10)->toDateString(),
+        ]);
+
+        $this->putJson("/api/v1/maintenances/{$maintenance->id}", ['status' => 'concluida'])
+            ->assertOk()
+            ->assertJsonPath('data.completed_at', now()->toDateString())
+            ->assertJsonPath('data.scheduled_at', now()->toDateString());
+    }
 }

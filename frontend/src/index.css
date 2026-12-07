@@ -350,6 +350,7 @@ body {
 
 .main-content {
   flex: 1;
+  min-width: 0; /* impede a tabela de alargar a página no celular */
   margin-left: 260px;
   display: flex;
   flex-direction: column;
@@ -488,8 +489,17 @@ a.stat-card:hover { border-color: var(--primary-color); }
 .upcoming-list li:last-child { border-bottom: none; }
 
 @media (max-width: 768px) {
-  .sidebar.open { transform: translateX(0); z-index: 50; }
+  .sidebar.open { transform: translateX(0); z-index: 300; }
+  .sidebar-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 250; }
+  .page-header h1 { font-size: 1.5rem; }
+  .toolbar > select.form-control { flex: 1; }
   .form-grid { grid-template-columns: 1fr; }
   .toolbar-info { margin-left: 0; }
   .content { padding: 1rem; }
 }
+
+/* Usabilidade: placeholder não pode parecer valor preenchido; links legíveis */
+.form-control::placeholder { color: rgba(139, 148, 158, 0.5); font-style: italic; }
+.card a, .muted a { color: var(--primary-color); }
+.sidebar-backdrop { display: none; }
+@media (max-width: 768px) { .sidebar-backdrop { display: block; } }

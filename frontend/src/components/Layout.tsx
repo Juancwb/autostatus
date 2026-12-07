@@ -68,6 +68,8 @@ export function Layout({ children }: { children: ReactNode }) {
                 </div>
             </aside>
 
+            {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
+
             {/* Main Content Area */}
             <div className="main-content">
                 <header className="topbar">

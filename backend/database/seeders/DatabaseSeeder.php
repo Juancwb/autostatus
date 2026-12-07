@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->seedAdmin();
+
         $user = User::firstOrCreate(['email' => 'demo@autostatus.com'], [
             'name' => 'Usuário Demonstração',
             'password' => Hash::make('autostatus123'),
@@ -73,5 +75,28 @@ class DatabaseSeeder extends Seeder
             'scheduled_at' => now()->subDays(15), 'completed_at' => now()->startOfMonth(),
             'cost' => 380, 'mileage' => 15000, 'status' => 'concluida',
         ]);
+    }
+
+    /**
+     * Usuário master (administrador do sistema), criado só se as variáveis
+     * ADMIN_EMAIL e ADMIN_PASSWORD estiverem definidas no ambiente.
+     * A senha nunca fica no código-fonte.
+     */
+    private function seedAdmin(): void
+    {
+        $email = config('app.admin.email');
+        $password = config('app.admin.password');
+
+        if (! $email || ! $password) {
+            return;
+        }
+
+        $admin = User::firstOrNew(['email' => $email]);
+        $admin->name = $admin->name ?: config('app.admin.name');
+        $admin->password = Hash::make($password);
+        $admin->forceFill(['is_admin' => true])->save();
+
+        $company = Company::firstOrCreate(['owner_id' => $admin->id], ['name' => 'Central AutoStatus (Admin)']);
+        $admin->companies()->syncWithoutDetaching([$company->id => ['role' => 'owner']]);
     }
 }

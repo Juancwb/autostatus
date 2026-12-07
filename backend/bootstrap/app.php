@@ -26,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Atrás do proxy da hospedagem (HTTPS terminado no balanceador).
         $middleware->trustProxies(at: '*');
+
+        // Visitante não autenticado: na API responde 401 em JSON (sem tentar
+        // redirecionar para uma rota "login" que só existe no front-end).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Toda rota /api responde sempre em JSON, com mensagens em português.

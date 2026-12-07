@@ -92,4 +92,12 @@ class AuthTest extends TestCase
             ->assertStatus(429)
             ->assertJsonPath('message', 'Muitas tentativas. Aguarde um minuto e tente novamente.');
     }
+
+    public function test_abrir_a_api_pelo_navegador_sem_login_retorna_401_e_nao_500(): void
+    {
+        // Navegação direta (sem cabeçalho Accept: application/json)
+        $this->get('/api/v1/vehicles/1')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Sessão expirada ou usuário não autenticado.');
+    }
 }
