@@ -23,6 +23,8 @@ class CompanyResource extends JsonResource
             'address' => $this->address,
             'city' => $this->city,
             'state' => $this->state,
+            'vehicles_count' => $this->whenCounted('vehicles'),
+            'drivers_count' => $this->whenCounted('drivers'),
             'created_at' => $this->created_at,
         ];
     }

@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import api from '../lib/api.ts';
 
-interface User {
+export interface User {
     id: number;
     name: string;
     email: string;
@@ -19,44 +19,27 @@ interface AuthContextData {
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
+/**
+ * A sessão fica no cookie HttpOnly do Laravel. Ao abrir o app perguntamos ao
+ * servidor quem está logado (/auth/me) — nada sensível fica no localStorage.
+ */
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    const signOut = useCallback(() => setUser(null), []);
+
     useEffect(() => {
-        async function loadStorageData() {
-            const storageUser = localStorage.getItem('@AutoStatus:user');
+        api.get('/auth/me')
+            .then((response) => setUser(response.data.data))
+            .catch(() => setUser(null))
+            .finally(() => setLoading(false));
 
-            if (storageUser) {
-                const parsedUser = JSON.parse(storageUser);
-                setUser(parsedUser);
-                
-                try {
-                    // Tentamos validar a sessão no servidor se tivermos um usuário no storage
-                    const response = await api.get('/v1/auth/me');
-                    setUser(response.data.data);
-                } catch (error: any) {
-                    // Só limpamos o storage se for um erro de autenticação real (401)
-                    if (error.response?.status === 401) {
-                        signOut();
-                    }
-                }
-            }
-            setLoading(false);
-        }
+        window.addEventListener('auth:unauthorized', signOut);
+        return () => window.removeEventListener('auth:unauthorized', signOut);
+    }, [signOut]);
 
-        loadStorageData();
-    }, []);
-
-    const signIn = (user: User) => {
-        setUser(user);
-        localStorage.setItem('@AutoStatus:user', JSON.stringify(user));
-    };
-
-    const signOut = () => {
-        localStorage.removeItem('@AutoStatus:user');
-        setUser(null);
-    };
+    const signIn = (user: User) => setUser(user);
 
     return (
         <AuthContext.Provider value={{ signed: !!user, user, loading, signIn, signOut }}>
@@ -65,4 +48,5 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

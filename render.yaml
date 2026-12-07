@@ -1,0 +1,31 @@
+# Blueprint do Render: cria o serviço web (Docker) e o banco PostgreSQL gratuitos.
+# Render > New > Blueprint > selecione este repositório.
+services:
+  - type: web
+    name: autostatus
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY          # gere com: php artisan key:generate --show
+        sync: false
+      - key: ADMIN_NAME       # usuário master criado no deploy
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PORT
+        value: 8080
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: autostatus-db
+          property: connectionString
+
+databases:
+  - name: autostatus-db
+    plan: free
+    databaseName: autostatus
+    user: autostatus

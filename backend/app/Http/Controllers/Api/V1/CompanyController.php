@@ -14,13 +14,11 @@ class CompanyController extends Controller
 
     public function index(Request $request)
     {
-        $companies = clone $request->user()->companies();
-        
-        if ($request->user()->is_admin) {
-            $companies = Company::query();
-        }
+        $companies = $request->user()->is_admin
+            ? Company::query()
+            : $request->user()->companies();
 
-        return CompanyResource::collection($companies->get());
+        return CompanyResource::collection($companies->withCount(['vehicles', 'drivers'])->orderBy('name')->get());
     }
 
     public function store(Request $request)
@@ -50,7 +48,7 @@ class CompanyController extends Controller
         // Attach user to created company
         $request->user()->companies()->attach($company->id, ['role' => 'owner']);
 
-        return new CompanyResource($company);
+        return (new CompanyResource($company))->response()->setStatusCode(201);
     }
 
     public function show(Company $company)

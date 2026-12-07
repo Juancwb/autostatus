@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Company extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'name', 
         'document', 
@@ -25,6 +28,11 @@ class Company extends Model
         return $this->belongsToMany(User::class)
                     ->withPivot('role')
                     ->withTimestamps();
+    }
+
+    public function drivers()
+    {
+        return $this->hasMany(Driver::class);
     }
 
     public function vehicles()
