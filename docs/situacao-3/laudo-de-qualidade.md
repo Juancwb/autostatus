@@ -18,19 +18,19 @@ Seguindo o Modelo V, a qualidade foi avaliada em duas frentes:
 | Integração | Verificação | PHPUnit chamando a API real com banco SQLite em memória (rotas → controllers → models → banco) | `backend/tests/Feature` |
 | Sistema | Verificação | Imagem Docker de produção executada localmente, com login, CSRF e API testados via HTTP | seção 3, DF09 |
 | Sistema (exploratório) | Verificação | 22 casos executados no navegador com 5 personas | [testes-exploratorios-personas.md](testes-exploratorios-personas.md) |
-| Aceitação | Validação | 5 colegas seguindo o [roteiro de testes](roteiro-de-testes.md) | [testes-com-usuarios.md](testes-com-usuarios.md) |
+| Aceitação | Validação | Colegas testando em produção a partir do [roteiro de testes](roteiro-de-testes.md) | [testes-com-usuarios.md](testes-com-usuarios.md) |
 | Contínuo | Verificação | GitHub Actions roda os testes, o lint e o build a cada push | `.github/workflows/tests.yml` |
 
 ## 2. Resultado dos testes automatizados
 
-**46 testes, 158 verificações, 100% aprovados** ([saída completa](evidencias/phpunit-resultado.txt)).
+**48 testes, 167 verificações, 100% aprovados** ([saída completa](evidencias/phpunit-resultado.txt)).
 
 | Módulo | Testes | O que garantem |
 |---|---|---|
 | Autenticação (`AuthTest`) | 7 | cadastro cria usuário + frota; senha fraca e e-mail repetido recusados; login certo/errado; rotas protegidas exigem login; limite de 6 tentativas/min; API aberta no navegador responde 401 |
 | Veículos (`VehicleTest`) | 12 | placa normalizada e única; validações; isolamento entre empresas (403); 404 amigável; motorista com CNH vencida/inativo/de outra frota recusado; km não diminui |
 | Motoristas (`DriverTest`) | 7 | CPF válido e único por frota; CNH vencida sinalizada; isolamento; exclusão desvincula o veículo |
-| Manutenções (`MaintenanceTest`) | 8 | "em andamento" coloca o veículo em manutenção; "concluída" libera, registra a data e atualiza o km; conclusão antecipada ajusta o agendamento; validação de datas; isolamento |
+| Manutenções (`MaintenanceTest`) | 10 | "em andamento" coloca o veículo em manutenção; "concluída" libera, registra a data e atualiza o km; conclusão antecipada ajusta o agendamento; validação de datas; isolamento; próxima manutenção por km (quanto falta, validação e alerta no dashboard) |
 | Dashboard e empresas | 3 | indicadores contam só a própria frota; CRUD de empresa; bloqueio de empresa alheia |
 | Unidade (CPF, placa) | 9 | algoritmo dos dígitos verificadores; normalização da placa |
 
@@ -76,13 +76,18 @@ Encontrados ao executar o roteiro no navegador ([relatório](testes-exploratorio
 
 ## 5. Defeitos encontrados nos testes com usuários
 
-_Preencher depois da rodada com os colegas (ver [testes-com-usuarios.md](testes-com-usuarios.md))._
+Relatos completos em [testes-com-usuarios.md](testes-com-usuarios.md). Os prints "antes" foram tirados da versão em produção antes da correção, e os "depois", da versão corrigida.
 
 | ID | Testador | Caso | Problema relatado | Severidade | Correção aplicada | Evidência (print antes/depois) |
 |---|---|---|---|---|---|---|
-| DF-U01 | | | | | | |
-| DF-U02 | | | | | | |
-| DF-U03 | | | | | | |
+| DF-U01 | Maria Fernanda Faria | CT14 / CT19 | O link "Ver motoristas" do alerta de CNH vencida abria a lista completa, e o gestor precisava procurar quem estava vencido. | Baixa | Novo filtro "Situação da CNH" (vencida, vence em 30 dias, válida) na tela de Motoristas. O alerta abre `/drivers?cnh=vencida`, já filtrado. | [antes](evidencias/DF-U02-antes-dashboard-desalinhado.jpg) (alerta abre a lista toda) · [depois](evidencias/DF-U01-depois-motoristas-cnh-vencida.jpg) |
+| DF-U02 | Giovani Honorio das Neves | CT19 | No desktop o conteúdo ficava encostado à esquerda, com um espaço vazio à direita. | Baixa | Área de conteúdo centralizada (`margin: 0 auto`) em todas as telas. | [antes](evidencias/DF-U02-antes-dashboard-desalinhado.jpg) · [depois](evidencias/DF-U02-depois-dashboard-centralizado.jpg) |
+| DF-U03 | Walter Rodrigues Junior | CT12 | Depois de cadastrar um motorista, ele só apareceu na lista ao recarregar a página. | Média | **Não reproduzido** no ambiente local (o motorista apareceu na hora). Causas prováveis: a busca digitada escondia o novo registro, ou a conta demo estava sendo usada por várias pessoas ao mesmo tempo. Mitigação: depois de salvar, a tela limpa busca e filtro e **recarrega a lista do servidor**. | Teste local: cadastro de "Zeca Refresh" apareceu sem recarregar; `frontend/src/pages/Drivers.tsx` (`loadData()` após salvar) |
+| DF-U04 | Walter Rodrigues Junior | CT16 | Campo de custo da manutenção sem máscara monetária. | Baixa | Máscara em reais: os dígitos entram pelos centavos (`123456` → `1.234,56`) e são convertidos para número antes de enviar à API. | [depois: máscara](evidencias/DF-U04-depois-mascara-valor-e-sugestoes.jpg) · [depois: valor salvo R$ 1.234,56](evidencias/DF-U04-depois-valor-salvo.jpg) |
+| DF-U05 | Walter Rodrigues Junior | CT20 | CNPJ/CPF e telefone da empresa sem máscara (no motorista já existia máscara de CPF e telefone). | Baixa | Máscara automática de CPF (11 dígitos) ou CNPJ (14 dígitos) e de telefone em "Minhas Empresas". | [depois](evidencias/DF-U05-depois-mascara-cnpj-telefone.jpg) |
+| DF-U07 | Felipe Richter de Paula | CT16 / CT19 | Sugestão (parte "simples"): mostrar os km que faltam para a próxima troca de óleo, ou seja, registrar manutenções periódicas. | Melhoria | Novo campo "Repetir com (km)" na manutenção. A lista mostra "Próxima: 19.000 km · faltam 500 km" (laranja até 1.000 km, vermelho quando passa), e o Dashboard ganhou o card **"Manutenções por quilometragem"**. Quando o serviço é registrado de novo, o lembrete antigo some. A API recusa km menor que o do serviço. | [validação](evidencias/DF-U07-validacao-proxima-km.jpg) · [lista](evidencias/DF-U07-lista-faltam-km.jpg) · [dashboard](evidencias/DF-U07-dashboard-manutencao-por-km.jpg) · `test_registra_proxima_troca_por_km_e_mostra_quanto_falta`, `test_dashboard_alerta_manutencao_por_km_proxima_e_some_quando_refeita` |
+| DF-U08 | Felipe Richter de Paula | — | Sugestão (parte "complexa"): buscar o plano de manutenção do manual do fabricante pelo modelo do veículo, possivelmente com uma API de IA. | Melhoria | **Não implementado nesta versão (decisão do autor).** Ficou no roadmap (Situação 1, seção 6) por custo e complexidade. | — |
+| DF-U06 | Carlos Alberto R. da Silva Jr. | CT16 | Descrição livre permite cadastrar o mesmo serviço com nomes diferentes ("Troca de óleo" / "Trocas de Oleo"), atrapalhando relatórios. | Baixa | **Parcial:** o campo passou a sugerir uma lista de serviços comuns, mais as descrições já usadas na frota, sem repetir variações de maiúsculas e acentos. Um cadastro próprio de tipos de serviço (tabela no banco) fica registrado como melhoria da próxima versão. | [depois](evidencias/DF-U04-depois-mascara-valor-e-sugestoes.jpg) (campo "Descrição do serviço" com lista) |
 
 ## 6. Avaliação por característica de qualidade
 
@@ -91,7 +96,7 @@ _Preencher depois da rodada com os colegas (ver [testes-com-usuarios.md](testes-
 | Adequação funcional | Atende | CRUD completo de empresas, veículos, motoristas e manutenções, com regras de negócio testadas |
 | Segurança | Atende | Sessão em cookie HttpOnly, CSRF ativo, limite de tentativas, isolamento entre empresas por policies, senha com requisitos mínimos |
 | Confiabilidade | Atende | Operações compostas em transação; erros inesperados não derrubam a tela |
-| Usabilidade | Atende | Mensagens em português, campos com erro destacados, busca e filtros; layout responsivo corrigido após o teste no celular (DF-P01/P02) |
+| Usabilidade | Atende | Mensagens em português, campos com erro destacados, busca e filtros; layout responsivo corrigido após o teste no celular (DF-P01/P02); máscaras e filtros pedidos pelos colegas (DF-U01, U04, U05) |
 | Manutenibilidade | Atende | MVC (Models, Controllers, Resources, Policies, Service de regra de negócio) e testes automatizados no CI |
 | Eficiência | Parcial | A hospedagem gratuita "dorme" após inatividade: a primeira requisição pode levar até ~1 min |
 
@@ -101,3 +106,5 @@ _Preencher depois da rodada com os colegas (ver [testes-com-usuarios.md](testes-
 - Não há recuperação de senha por e-mail nem confirmação de e-mail no cadastro.
 - Não há tela para convidar outros usuários para uma empresa (o banco já suporta os papéis owner/admin/member).
 - Hospedagem gratuita: o banco PostgreSQL gratuito do Render expira em 30 dias.
+- A sugestão de buscar o plano de manutenção do fabricante com IA (DF-U08) está no roadmap, não nesta versão.
+- Os tipos de serviço da manutenção ainda são texto livre, com sugestões; um cadastro próprio de serviços (DF-U06) fica para a próxima versão.

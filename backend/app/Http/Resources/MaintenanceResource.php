@@ -18,6 +18,8 @@ class MaintenanceResource extends JsonResource
             'completed_at' => $this->completed_at?->toDateString(),
             'cost' => (float) $this->cost,
             'mileage' => $this->mileage,
+            'next_mileage' => $this->next_mileage,
+            'remaining_km' => $this->relationLoaded('vehicle') ? $this->remainingKm() : null,
             'status' => $this->status,
             'vehicle' => new VehicleResource($this->whenLoaded('vehicle')),
             'created_at' => $this->created_at,

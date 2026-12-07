@@ -13,37 +13,39 @@
   ✓ normaliza placa removendo hifen espacos e minusculas                 0.02s  
 
    PASS  Tests\Feature\AuthTest
-  ✓ cadastro cria usuario com frota inicial e ja autentica               0.38s  
+  ✓ cadastro cria usuario com frota inicial e ja autentica               0.27s  
   ✓ cadastro rejeita senha fraca e email repetido                        0.02s  
   ✓ login com credenciais corretas                                       0.01s  
   ✓ login com senha errada retorna mensagem em portugues                 0.21s  
   ✓ rotas protegidas exigem autenticacao                                 0.04s  
-  ✓ login tem limite de tentativas                                       1.25s  
-  ✓ abrir a api pelo navegador sem login retorna 401 e nao 500           0.04s  
+  ✓ login tem limite de tentativas                                       1.24s  
+  ✓ abrir a api pelo navegador sem login retorna 401 e nao 500           0.01s  
 
    PASS  Tests\Feature\DashboardAndCompanyTest
-  ✓ dashboard mostra indicadores apenas da propria frota                 0.05s  
+  ✓ dashboard mostra indicadores apenas da propria frota                 0.03s  
   ✓ cria e atualiza empresa                                              0.02s  
-  ✓ nao altera empresa de outro usuario                                  0.01s  
+  ✓ nao altera empresa de outro usuario                                  0.02s  
 
    PASS  Tests\Feature\DriverTest
-  ✓ cadastra motorista gravando apenas digitos                           0.02s  
+  ✓ cadastra motorista gravando apenas digitos                           0.01s  
   ✓ rejeita cpf invalido e campos obrigatorios                           0.01s  
   ✓ nao permite cpf repetido na mesma frota                              0.01s  
   ✓ lista somente motoristas da propria frota                            0.01s  
   ✓ marca cnh vencida                                                    0.01s  
-  ✓ atualiza e bloqueia motorista de outra frota                         0.02s  
+  ✓ atualiza e bloqueia motorista de outra frota                         0.01s  
   ✓ excluir motorista desvincula dos veiculos                            0.01s  
 
    PASS  Tests\Feature\MaintenanceTest
-  ✓ registra manutencao agendada sem alterar o veiculo                   0.02s  
+  ✓ registra manutencao agendada sem alterar o veiculo                   0.03s  
   ✓ manutencao em andamento coloca veiculo em manutencao                 0.01s  
   ✓ concluir libera veiculo registra data e atualiza km                  0.01s  
   ✓ veiculo continua em manutencao se houver outra aberta                0.01s  
   ✓ valida tipo status e datas                                           0.01s  
-  ✓ nao registra nem ve manutencao de veiculo de outra frota             0.02s  
+  ✓ nao registra nem ve manutencao de veiculo de outra frota             0.01s  
   ✓ excluir manutencao em andamento libera o veiculo                     0.01s  
   ✓ concluir antes da data agendada antecipa o agendamento               0.01s  
+  ✓ registra proxima troca por km e mostra quanto falta                  0.02s  
+  ✓ dashboard alerta manutencao por km proxima e some quando refeita     0.02s  
 
    PASS  Tests\Feature\VehicleTest
   ✓ cadastra veiculo normalizando a placa                                0.02s  
@@ -51,14 +53,14 @@
   ✓ nao permite placa duplicada mesmo com formato diferente              0.01s  
   ✓ empresa inexistente retorna 422 e nao erro 500                       0.01s  
   ✓ nao cadastra veiculo em frota de outro usuario                       0.01s  
-  ✓ lista apenas veiculos das proprias empresas e filtra                 0.02s  
-  ✓ bloqueia acesso a veiculo de outra empresa                           0.01s  
+  ✓ lista apenas veiculos das proprias empresas e filtra                 0.01s  
+  ✓ bloqueia acesso a veiculo de outra empresa                           0.02s  
   ✓ veiculo inexistente retorna 404 amigavel                             0.01s  
   ✓ atualiza status motorista e quilometragem                            0.01s  
   ✓ nao permite reduzir quilometragem                                    0.01s  
   ✓ nao vincula motorista com cnh vencida inativo ou de outra frota      0.02s  
   ✓ exclui veiculo                                                       0.01s  
 
-  Tests:    46 passed (158 assertions)
-  Duration: 2.47s
+  Tests:    48 passed (167 assertions)
+  Duration: 2.36s
 

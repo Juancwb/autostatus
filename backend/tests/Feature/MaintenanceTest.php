@@ -129,4 +129,54 @@ class MaintenanceTest extends TestCase
             ->assertJsonPath('data.completed_at', now()->toDateString())
             ->assertJsonPath('data.scheduled_at', now()->toDateString());
     }
+
+    public function test_registra_proxima_troca_por_km_e_mostra_quanto_falta(): void
+    {
+        [, $company] = $this->actingAsOwner();
+        $vehicle = Vehicle::factory()->create(['company_id' => $company->id, 'mileage' => 10000]);
+
+        $this->postJson('/api/v1/maintenances', [
+            'vehicle_id' => $vehicle->id,
+            'type' => 'preventiva',
+            'description' => 'Troca de óleo e filtros',
+            'scheduled_at' => now()->toDateString(),
+            'status' => 'concluida',
+            'mileage' => 10200,
+            'next_mileage' => 20200,
+        ])->assertCreated()->assertJsonPath('data.next_mileage', 20200);
+
+        // ao concluir, o veículo passa a 10.200 km: faltam 10.000 km
+        $this->getJson('/api/v1/maintenances')->assertJsonPath('data.0.remaining_km', 10000);
+
+        // próxima troca menor que o km do serviço é recusada
+        $this->postJson('/api/v1/maintenances', [
+            'vehicle_id' => $vehicle->id,
+            'type' => 'preventiva',
+            'description' => 'Troca de óleo e filtros',
+            'scheduled_at' => now()->toDateString(),
+            'mileage' => 10200,
+            'next_mileage' => 9000,
+        ])->assertStatus(422)->assertJsonValidationErrors('next_mileage');
+    }
+
+    public function test_dashboard_alerta_manutencao_por_km_proxima_e_some_quando_refeita(): void
+    {
+        [, $company] = $this->actingAsOwner();
+        $vehicle = Vehicle::factory()->create(['company_id' => $company->id, 'mileage' => 19500]);
+        Maintenance::factory()->create([
+            'vehicle_id' => $vehicle->id, 'description' => 'Troca de óleo', 'status' => 'concluida',
+            'mileage' => 15000, 'next_mileage' => 20000,
+        ]);
+
+        $this->getJson('/api/v1/dashboard')
+            ->assertJsonCount(1, 'data.maintenances.km_due')
+            ->assertJsonPath('data.maintenances.km_due.0.remaining_km', 500);
+
+        // o serviço foi agendado de novo: o lembrete antigo deixa de aparecer
+        Maintenance::factory()->create([
+            'vehicle_id' => $vehicle->id, 'description' => 'troca de óleo ', 'status' => 'agendada',
+        ]);
+
+        $this->getJson('/api/v1/dashboard')->assertJsonCount(0, 'data.maintenances.km_due');
+    }
 }

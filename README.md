@@ -10,7 +10,7 @@ Sistema web para controle de frotas: veículos, motoristas e manutenções, com 
 - **Back-end:** PHP 8.3 · Laravel 12 (MVC) · **Banco:** PostgreSQL 16
 - **Front-end:** React 19 + TypeScript (Vite)
 - **Hospedagem:** Render (Docker) · **Modo de codificação:** tradicional
-- **Testes:** 46 testes automatizados (PHPUnit), executados no GitHub Actions a cada push
+- **Testes:** 48 testes automatizados (PHPUnit), executados no GitHub Actions a cada push
 
 ## Documentação
 

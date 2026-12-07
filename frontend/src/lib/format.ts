@@ -37,6 +37,41 @@ export const formatCpf = (v: string) =>
         .replace(/(\d{3})(\d)/, '$1.$2')
         .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 
+/** CPF (11 dígitos) ou CNPJ (14 dígitos), conforme o tamanho digitado. */
+export const formatDocument = (v: string) => {
+    const d = v.replace(/\D/g, '').slice(0, 14);
+    if (d.length <= 11) return formatCpf(d);
+    return d.replace(/(\d{2})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1/$2')
+        .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+};
+
+/** Máscara monetária: os dígitos digitados entram pelos centavos ("12345" -> "123,45"). */
+export const formatMoneyInput = (v: string) => {
+    const d = v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10);
+    if (!d) return '';
+    const cents = d.padStart(3, '0');
+    const int = Number(cents.slice(0, -2)).toLocaleString('pt-BR');
+    return `${int},${cents.slice(-2)}`;
+};
+
+/** "1.234,56" -> 1234.56 */
+export const parseMoneyInput = (v: string) => (v ? Number(v.replace(/\./g, '').replace(',', '.')) : 0);
+
+/** Serviços mais comuns, sugeridos no campo de descrição da manutenção. */
+export const commonServices = [
+    'Troca de óleo e filtros', 'Revisão preventiva', 'Alinhamento e balanceamento', 'Troca de pneus',
+    'Troca de pastilhas de freio', 'Troca de correia dentada', 'Troca de bateria', 'Revisão do ar-condicionado',
+    'Troca de embreagem', 'Reparo elétrico', 'Reparo de suspensão', 'Funilaria e pintura',
+];
+
+/** Texto e cor do lembrete de manutenção por km. */
+export const remainingKmInfo = (remaining: number) =>
+    remaining <= 0
+        ? { text: `passou ${km(-remaining)}`, color: 'red' }
+        : { text: `faltam ${km(remaining)}`, color: remaining <= 1000 ? 'orange' : 'green' };
+
 export const formatPhone = (v: string) => {
     const d = v.replace(/\D/g, '').slice(0, 11);
     if (d.length <= 10) return d.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3').replace(/-$/, '');
@@ -93,6 +128,8 @@ export interface Maintenance {
     completed_at: string | null;
     cost: number;
     mileage: number | null;
+    next_mileage: number | null;
+    remaining_km: number | null;
     status: string;
     vehicle?: Vehicle;
 }

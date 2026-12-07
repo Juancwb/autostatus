@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api, { getErrorMessage, getFieldErrors } from '../lib/api.ts';
 import { Users, Plus, Pencil, Trash2, Search } from 'lucide-react';
 import { Modal } from '../components/Modal.tsx';
@@ -12,10 +13,18 @@ const emptyForm = {
     cnh_expires_at: '', phone: '', active: true,
 };
 
-function cnhSituation(d: Driver) {
-    if (d.cnh_expired) return <span className="badge badge-red">Vencida</span>;
+type CnhStatus = 'vencida' | 'vencendo' | 'valida';
+
+function cnhStatus(d: Driver): CnhStatus {
+    if (d.cnh_expired) return 'vencida';
     const days = (new Date(d.cnh_expires_at).getTime() - Date.now()) / 86_400_000;
-    if (days <= 30) return <span className="badge badge-orange">Vence em breve</span>;
+    return days <= 30 ? 'vencendo' : 'valida';
+}
+
+function cnhSituation(d: Driver) {
+    const status = cnhStatus(d);
+    if (status === 'vencida') return <span className="badge badge-red">Vencida</span>;
+    if (status === 'vencendo') return <span className="badge badge-orange">Vence em breve</span>;
     return <span className="badge badge-green">Válida</span>;
 }
 
@@ -25,6 +34,10 @@ export function Drivers() {
     const [companies, setCompanies] = useState<Company[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    // Filtro de CNH vem da URL (?cnh=vencida), para o alerta do Dashboard abrir a lista já filtrada.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const cnhFilter = searchParams.get('cnh') ?? '';
+    const setCnhFilter = (value: string) => setSearchParams(value ? { cnh: value } : {}, { replace: true });
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState<Driver | null>(null);
@@ -32,18 +45,21 @@ export function Drivers() {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
+    const loadData = useCallback(() =>
         Promise.all([api.get('/drivers'), api.get('/companies')])
             .then(([d, c]) => { setDrivers(d.data.data); setCompanies(c.data.data); })
             .catch((error) => toast.error(getErrorMessage(error, 'Erro ao carregar motoristas.')))
-            .finally(() => setLoading(false));
-    }, [toast]);
+            .finally(() => setLoading(false)), [toast]);
+
+    useEffect(() => { loadData(); }, [loadData]);
 
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
         const digits = term.replace(/\D/g, '');
-        return drivers.filter((d) => !term || d.name.toLowerCase().includes(term) || (digits && d.cpf.includes(digits)));
-    }, [drivers, search]);
+        return drivers.filter((d) =>
+            (!term || d.name.toLowerCase().includes(term) || (digits && d.cpf.includes(digits)))
+            && (!cnhFilter || cnhStatus(d) === cnhFilter));
+    }, [drivers, search, cnhFilter]);
 
     function openCreate() {
         setEditing(null);
@@ -75,14 +91,18 @@ export function Drivers() {
         try {
             if (editing) {
                 const { data } = await api.put(`/drivers/${editing.id}`, payload);
-                setDrivers(drivers.map((d) => (d.id === editing.id ? data.data : d)));
+                setDrivers((list) => list.map((d) => (d.id === editing.id ? data.data : d)));
                 toast.success('Motorista atualizado com sucesso!');
             } else {
                 const { data } = await api.post('/drivers', payload);
-                setDrivers([...drivers, data.data].sort((a, b) => a.name.localeCompare(b.name)));
+                setDrivers((list) => [...list, data.data].sort((a, b) => a.name.localeCompare(b.name)));
                 toast.success('Motorista cadastrado com sucesso!');
+                // Se a busca/filtro esconderiam o novo motorista, limpa para ele aparecer na lista.
+                setSearch('');
+                setCnhFilter('');
             }
             setModalOpen(false);
+            loadData(); // sincroniza com o servidor (ex.: conta usada por mais de uma pessoa)
         } catch (error) {
             setErrors(getFieldErrors(error));
             toast.error(getErrorMessage(error, 'Erro ao salvar o motorista.'));
@@ -95,7 +115,7 @@ export function Drivers() {
         if (!confirm(`Excluir o motorista ${d.name}? Os veículos dele ficarão sem motorista.`)) return;
         try {
             await api.delete(`/drivers/${d.id}`);
-            setDrivers(drivers.filter((x) => x.id !== d.id));
+            setDrivers((list) => list.filter((x) => x.id !== d.id));
             toast.success('Motorista excluído.');
         } catch (error) {
             toast.error(getErrorMessage(error, 'Erro ao excluir o motorista.'));
@@ -114,6 +134,12 @@ export function Drivers() {
                     <Search size={16} />
                     <input className="form-control" placeholder="Buscar por nome ou CPF" value={search} onChange={(e) => setSearch(e.target.value)} />
                 </div>
+                <select className="form-control" value={cnhFilter} onChange={(e) => setCnhFilter(e.target.value)} aria-label="Filtrar por situação da CNH">
+                    <option value="">Todas as CNHs</option>
+                    <option value="vencida">CNH vencida</option>
+                    <option value="vencendo">Vence em até 30 dias</option>
+                    <option value="valida">CNH válida</option>
+                </select>
             </div>
 
             {loading ? (
@@ -122,7 +148,7 @@ export function Drivers() {
                 <div className="card empty-state">
                     <Users size={48} />
                     <h3>{drivers.length === 0 ? 'Nenhum motorista cadastrado' : 'Nenhum motorista encontrado'}</h3>
-                    <p className="muted">{drivers.length === 0 ? 'Clique em "Novo Motorista" para começar.' : 'Ajuste a busca.'}</p>
+                    <p className="muted">{drivers.length === 0 ? 'Clique em "Novo Motorista" para começar.' : 'Ajuste a busca ou o filtro de CNH.'}</p>
                 </div>
             ) : (
                 <div className="card table-wrapper">

@@ -31,6 +31,7 @@ class Maintenance extends Model
         'completed_at',
         'cost',
         'mileage',
+        'next_mileage',
         'status',
     ];
 
@@ -46,7 +47,18 @@ class Maintenance extends Model
             'completed_at' => 'date',
             'cost' => 'decimal:2',
             'mileage' => 'integer',
+            'next_mileage' => 'integer',
         ];
+    }
+
+    /** Quantos km faltam para repetir o serviço (negativo = já passou do ponto). */
+    public function remainingKm(): ?int
+    {
+        if ($this->next_mileage === null || ! $this->vehicle) {
+            return null;
+        }
+
+        return $this->next_mileage - (int) $this->vehicle->mileage;
     }
 
     public function vehicle()

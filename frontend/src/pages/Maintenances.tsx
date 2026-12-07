@@ -5,14 +5,14 @@ import { Modal } from '../components/Modal.tsx';
 import { Field } from '../components/Field.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
-import { date, maintenanceStatusLabel, maintenanceTypeLabel, money } from '../lib/format.ts';
+import { commonServices, date, formatMoneyInput, km, maintenanceStatusLabel, maintenanceTypeLabel, money, parseMoneyInput, remainingKmInfo } from '../lib/format.ts';
 import type { Maintenance, Vehicle } from '../lib/format.ts';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 const emptyForm = {
     vehicle_id: '', type: 'preventiva', description: '', scheduled_at: today(),
-    completed_at: '', cost: '', mileage: '', status: 'agendada',
+    completed_at: '', cost: '', mileage: '', next_mileage: '', status: 'agendada',
 };
 
 export function Maintenances() {
@@ -48,6 +48,28 @@ export function Maintenances() {
         (!statusFilter || m.status === statusFilter) && (!vehicleFilter || m.vehicle_id === Number(vehicleFilter))
     ), [items, statusFilter, vehicleFilter]);
 
+    // Sugestões: serviços comuns + descrições já usadas (sem repetir maiúsculas/minúsculas),
+    // para evitar "Troca de óleo" e "troca de oleo" como registros diferentes.
+    const serviceOptions = useMemo(() => {
+        const seen = new Map<string, string>();
+        [...commonServices, ...items.map((m) => m.description)].forEach((d) => {
+            const key = d.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (key && !seen.has(key)) seen.set(key, d.trim());
+        });
+        return [...seen.values()].sort((a, b) => a.localeCompare(b));
+    }, [items]);
+
+    // Só o registro mais recente de cada serviço em cada veículo mostra "faltam X km".
+    const latestIds = useMemo(() => {
+        const seen = new Set<string>();
+        const ids = new Set<number>();
+        [...items].sort((a, b) => b.id - a.id).forEach((m) => {
+            const key = `${m.vehicle_id}|${m.description.trim().toLowerCase()}`;
+            if (!seen.has(key)) { seen.add(key); ids.add(m.id); }
+        });
+        return ids;
+    }, [items]);
+
     const totalCost = filtered.filter((m) => m.status === 'concluida').reduce((s, m) => s + m.cost, 0);
 
     function openCreate() {
@@ -61,8 +83,8 @@ export function Maintenances() {
         setEditing(m);
         setForm({
             vehicle_id: m.vehicle_id.toString(), type: m.type, description: m.description,
-            scheduled_at: m.scheduled_at, completed_at: m.completed_at ?? '', cost: m.cost ? m.cost.toString() : '',
-            mileage: m.mileage?.toString() ?? '', status: m.status,
+            scheduled_at: m.scheduled_at, completed_at: m.completed_at ?? '', cost: m.cost ? formatMoneyInput(m.cost.toFixed(2)) : '',
+            mileage: m.mileage?.toString() ?? '', next_mileage: m.next_mileage?.toString() ?? '', status: m.status,
         });
         setErrors({});
         setModalOpen(true);
@@ -95,8 +117,9 @@ export function Maintenances() {
         setErrors({});
         const payload = {
             type: form.type, description: form.description, scheduled_at: form.scheduled_at,
-            completed_at: form.completed_at || null, cost: form.cost ? Number(form.cost) : 0,
-            mileage: form.mileage ? Number(form.mileage) : null, status: form.status,
+            completed_at: form.completed_at || null, cost: parseMoneyInput(form.cost),
+            mileage: form.mileage ? Number(form.mileage) : null,
+            next_mileage: form.next_mileage ? Number(form.next_mileage) : null, status: form.status,
             ...(editing ? {} : { vehicle_id: Number(form.vehicle_id) }),
         };
         try {
@@ -173,7 +196,17 @@ export function Maintenances() {
                                     <td>{date(m.scheduled_at)}{m.completed_at && <div className="muted small">concluída {date(m.completed_at)}</div>}</td>
                                     <td><strong className="plate">{m.vehicle?.plate}</strong><div className="muted small">{m.vehicle?.brand} {m.vehicle?.model}</div></td>
                                     <td>{maintenanceTypeLabel[m.type] ?? m.type}</td>
-                                    <td>{m.description}</td>
+                                    <td>
+                                        {m.description}
+                                        {m.next_mileage !== null && (
+                                            <div className="small muted">
+                                                Próxima: {km(m.next_mileage)}
+                                                {latestIds.has(m.id) && m.status === 'concluida' && m.remaining_km !== null && (
+                                                    <> · <span className={`badge badge-${remainingKmInfo(m.remaining_km).color}`}>{remainingKmInfo(m.remaining_km).text}</span></>
+                                                )}
+                                            </div>
+                                        )}
+                                    </td>
                                     <td>{money(m.cost)}</td>
                                     <td><StatusBadge status={m.status} /></td>
                                     <td className="actions">
@@ -204,7 +237,10 @@ export function Maintenances() {
                     </Field>
                     <div className="span-2">
                         <Field label="Descrição do serviço" error={errors.description} required>
-                            <textarea className="form-control" required rows={2} maxLength={500} placeholder="Ex.: troca de óleo e filtros" value={form.description} onChange={set('description')} />
+                            <input className="form-control" required list="servicos" maxLength={500} placeholder="Escolha da lista ou digite" value={form.description} onChange={set('description')} />
+                            <datalist id="servicos">
+                                {serviceOptions.map((s) => <option key={s} value={s} />)}
+                            </datalist>
                         </Field>
                     </div>
                     <Field label="Data agendada" error={errors.scheduled_at} required>
@@ -221,10 +257,14 @@ export function Maintenances() {
                         </Field>
                     )}
                     <Field label="Custo (R$)" error={errors.cost}>
-                        <input className="form-control" type="number" min={0} step="0.01" placeholder="0,00" value={form.cost} onChange={set('cost')} />
+                        <input className="form-control" inputMode="numeric" placeholder="0,00" value={form.cost}
+                            onChange={(e) => setForm({ ...form, cost: formatMoneyInput(e.target.value) })} />
                     </Field>
                     <Field label="Km no serviço" error={errors.mileage}>
                         <input className="form-control" type="number" min={0} value={form.mileage} onChange={set('mileage')} />
+                    </Field>
+                    <Field label="Repetir com (km)" error={errors.next_mileage}>
+                        <input className="form-control" type="number" min={0} placeholder="Ex.: próxima troca de óleo" value={form.next_mileage} onChange={set('next_mileage')} />
                     </Field>
                     <p className="muted small span-2">Ao marcar como <strong>Em andamento</strong> o veículo fica “Em manutenção”; ao <strong>concluir</strong>, ele volta a ficar disponível.</p>
                     <div className="form-actions">

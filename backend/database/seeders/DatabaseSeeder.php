@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
         Maintenance::create([
             'vehicle_id' => $strada->id, 'type' => 'preventiva', 'description' => 'Troca de óleo e filtros',
             'scheduled_at' => now()->subDays(15), 'completed_at' => now()->startOfMonth(),
-            'cost' => 380, 'mileage' => 15000, 'status' => 'concluida',
+            'cost' => 380, 'mileage' => 15000, 'next_mileage' => 19000, 'status' => 'concluida',
         ]);
     }
 

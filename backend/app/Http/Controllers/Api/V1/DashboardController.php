@@ -39,6 +39,7 @@ class DashboardController extends Controller
                     'open' => (clone $maintenances)->whereIn('status', [Maintenance::STATUS_SCHEDULED, Maintenance::STATUS_IN_PROGRESS])->count(),
                     'cost_month' => (float) (clone $maintenances)->where('status', Maintenance::STATUS_DONE)
                         ->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('cost'),
+                    'km_due' => $this->kmDue($maintenances),
                     'upcoming' => MaintenanceResource::collection(
                         (clone $maintenances)->with('vehicle')
                             ->whereIn('status', [Maintenance::STATUS_SCHEDULED, Maintenance::STATUS_IN_PROGRESS])
@@ -47,5 +48,26 @@ class DashboardController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Manutenções periódicas por km que vencem em até 1.000 km (ou já passaram).
+     * Vale o registro mais recente de cada serviço em cada veículo: se o serviço
+     * já foi refeito/agendado de novo, o lembrete antigo deixa de contar.
+     */
+    private function kmDue($maintenances): array
+    {
+        return (clone $maintenances)->with('vehicle')->orderByDesc('id')->get()
+            ->unique(fn (Maintenance $m) => $m->vehicle_id.'|'.mb_strtolower(trim($m->description)))
+            ->filter(fn (Maintenance $m) => $m->status === Maintenance::STATUS_DONE && $m->next_mileage !== null)
+            ->map(fn (Maintenance $m) => [
+                'id' => $m->id,
+                'description' => $m->description,
+                'next_mileage' => $m->next_mileage,
+                'remaining_km' => $m->remainingKm(),
+                'vehicle' => ['id' => $m->vehicle->id, 'plate' => $m->vehicle->plate, 'model' => $m->vehicle->model],
+            ])
+            ->filter(fn ($item) => $item['remaining_km'] <= 1000)
+            ->sortBy('remaining_km')->values()->take(5)->all();
     }
 }

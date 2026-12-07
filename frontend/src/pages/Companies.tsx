@@ -4,6 +4,7 @@ import { useToast } from '../contexts/ToastContext.tsx';
 import { Building2, Save, Plus } from 'lucide-react';
 
 import type { Company } from '../lib/format.ts';
+import { formatDocument, formatPhone } from '../lib/format.ts';
 
 export function Companies() {
     const toast = useToast();
@@ -138,11 +139,11 @@ export function Companies() {
                                 </div>
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label>CNPJ / CPF</label>
-                                    <input value={company.document || ''} onChange={e => handleChange(index, 'document', e.target.value)} className="form-control" placeholder="00.000.000/0001-00" />
+                                    <input value={company.document || ''} onChange={e => handleChange(index, 'document', formatDocument(e.target.value))} className="form-control" placeholder="CPF ou CNPJ" />
                                 </div>
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label>Telefone</label>
-                                    <input value={company.phone || ''} onChange={e => handleChange(index, 'phone', e.target.value)} className="form-control" placeholder="(00) 00000-0000" />
+                                    <input value={company.phone || ''} onChange={e => handleChange(index, 'phone', formatPhone(e.target.value))} className="form-control" placeholder="(00) 00000-0000" />
                                 </div>
                                 <div className="form-group" style={{ marginBottom: 0 }}>
                                     <label>Endereço</label>

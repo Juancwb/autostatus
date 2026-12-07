@@ -388,6 +388,7 @@ body {
   padding: 2rem;
   max-width: 1200px;
   width: 100%;
+  margin: 0 auto; /* centraliza o conteúdo em telas largas */
 }
 
 @media (max-width: 768px) {
@@ -503,3 +504,5 @@ a.stat-card:hover { border-color: var(--primary-color); }
 .card a, .muted a { color: var(--primary-color); }
 .sidebar-backdrop { display: none; }
 @media (max-width: 768px) { .sidebar-backdrop { display: block; } }
+.km-due { margin-bottom: 1.5rem; }
+.km-due .card-title { display: flex; align-items: center; gap: 0.5rem; }

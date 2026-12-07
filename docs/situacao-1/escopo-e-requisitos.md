@@ -18,7 +18,7 @@ Sistema web para **controle de frotas**, em que cada empresa vê apenas os próp
 - Gestão de empresas/frotas.
 - Gestão de veículos, com status, quilometragem e motorista responsável.
 - Gestão de motoristas, com controle da validade da CNH.
-- Gestão de manutenções preventivas e corretivas, que atualizam o status do veículo automaticamente.
+- Gestão de manutenções preventivas e corretivas, que atualizam o status do veículo automaticamente, com lembrete de manutenção periódica por km.
 - Painel (dashboard) com indicadores.
 - Usuário administrador do sistema, que enxerga todas as frotas.
 
@@ -27,6 +27,7 @@ Sistema web para **controle de frotas**, em que cada empresa vê apenas os próp
 - Convite de outros usuários para uma frota (o banco já prevê os papéis).
 - Controle de abastecimento e de viagens.
 - Aplicativo mobile nativo (o sistema web é responsivo).
+- Plano de manutenção do fabricante com IA e cadastro de tipos de serviço (ver [Roadmap](#6-roadmap-próximas-versões)).
 
 ### Alterações em relação ao planejamento da PIT I (melhoria contínua)
 | Antes | Depois | Motivo |
@@ -50,8 +51,9 @@ Sistema web para **controle de frotas**, em que cada empresa vê apenas os próp
 | RF07 | O usuário deve poder vincular um motorista responsável a um veículo. |
 | RF08 | O usuário deve poder registrar, listar, filtrar, editar, concluir e excluir manutenções. |
 | RF09 | O sistema deve mudar o status do veículo para "Em manutenção" quando houver manutenção em andamento e liberá-lo quando ela for concluída. |
-| RF10 | O sistema deve exibir um painel com total de veículos por status, motoristas ativos, CNHs vencendo/vencidas, manutenções abertas, gasto do mês e próximas manutenções. |
+| RF10 | O sistema deve exibir um painel com total de veículos por status, motoristas ativos, CNHs vencendo/vencidas, manutenções abertas, gasto do mês, próximas manutenções e manutenções por quilometragem próximas do vencimento. |
 | RF11 | O administrador do sistema deve visualizar e gerenciar os dados de todas as frotas. |
+| RF12 | O usuário deve poder informar em que km uma manutenção deve ser repetida (ex.: troca de óleo), e o sistema deve mostrar quantos km faltam. *(Incluído após os testes com usuários: DF-U07.)* |
 
 ### Não funcionais
 | ID | Categoria | Requisito |
@@ -154,8 +156,21 @@ flowchart LR
 | Login / Cadastro | Campos de texto, botão principal, mensagem de erro no topo | Clareza; feedback imediato |
 | Dashboard | Cards de indicadores clicáveis, barras de status, lista de próximas manutenções, alerta de CNH vencida | Hierarquia visual; o sistema comunica o que está acontecendo |
 | Minha Frota | Busca, filtro por status, tabela, badges coloridos, modal de cadastro/edição | Consistência (mesmo padrão em todas as telas); controle do usuário |
-| Motoristas | Busca, tabela com situação da CNH (verde/laranja/vermelho), máscaras de CPF e telefone | Uso estratégico de cor; prevenção de erros |
-| Manutenções | Filtros por veículo e status, total de custo, ação rápida "Concluir" com confirmação | Ações reversíveis/confirmadas; padrões pré-preenchidos (data de hoje) |
-| Minhas Empresas | Formulário por empresa, aviso de sucesso | Simplicidade |
+| Motoristas | Busca, filtro por situação da CNH (aberto direto pelo alerta do Dashboard), tabela com situação da CNH (verde/laranja/vermelho), máscaras de CPF e telefone | Uso estratégico de cor; prevenção de erros |
+| Manutenções | Filtros por veículo e status, total de custo, máscara monetária, sugestões de serviço, ação rápida "Concluir" com confirmação | Ações reversíveis/confirmadas; padrões pré-preenchidos (data de hoje) |
+| Minhas Empresas | Formulário por empresa, máscaras de CPF/CNPJ e telefone, aviso de sucesso | Simplicidade |
 
 Os prints das telas estão em [`../situacao-3/evidencias/`](../situacao-3/evidencias/).
+
+## 6. Roadmap (próximas versões)
+
+Itens que surgiram nos testes com usuários ou ficaram fora do escopo, em ordem de prioridade:
+
+| Prioridade | Item | Origem | Observação |
+|---|---|---|---|
+| 1 | Cadastro próprio de tipos de serviço de manutenção | Carlos Alberto (DF-U06) | Hoje há sugestões no campo; uma tabela de serviços evita duplicidade de vez e permite relatórios por serviço |
+| 2 | Lembrete de manutenção periódica também por **data** (ex.: a cada 6 meses) | Evolução de DF-U07 | Complementa o lembrete por km já implementado |
+| 3 | Recuperação de senha por e-mail e convite de usuários para a frota | Escopo original | O banco já prevê os papéis owner/admin/member |
+| 4 | Controle de abastecimento e de viagens | Escopo original | — |
+| 5 | **Plano de manutenção do fabricante pelo modelo, com IA** | Felipe Richter (DF-U08) | Em *standby*: o sistema consultaria uma API de IA para sugerir o plano do manual (ex.: troca de óleo a cada 10.000 km para o modelo). Exige estudo de custo por consulta, de confiabilidade das respostas e de revisão humana antes de gravar |
+

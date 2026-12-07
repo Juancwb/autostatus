@@ -71,6 +71,7 @@ erDiagram
         date completed_at
         decimal cost
         int mileage
+        int next_mileage
         varchar status
     }
 ```
@@ -164,6 +165,7 @@ Legenda: **PK** chave primária · **FK** chave estrangeira · **UK** única · 
 | completed_at | date | — | Data de conclusão, ≥ scheduled_at. Preenchida automaticamente ao concluir |
 | cost | decimal(10,2) | NN, padrão 0 | Custo em R$, ≥ 0 |
 | mileage | integer | — | Km no serviço. Ao concluir, atualiza o km do veículo se for maior |
+| next_mileage | integer | — | Km do veículo em que o serviço deve ser repetido (ex.: próxima troca de óleo). Deve ser maior que o km do serviço. O sistema mostra quanto falta e alerta no Dashboard a partir de 1.000 km |
 | status | varchar(20) | NN, padrão `agendada`, índice | `agendada` · `em_andamento` · `concluida` · `cancelada` |
 | created_at / updated_at | timestamp | — | Auditoria |
 
@@ -175,4 +177,5 @@ Legenda: **PK** chave primária · **FK** chave estrangeira · **UK** única · 
 1. **Status do veículo × manutenção:** existindo manutenção `em_andamento`, o veículo fica `manutencao`. Ao concluir ou excluir a última manutenção em andamento, ele volta para `disponivel` (`app/Services/MaintenanceService.php`).
 2. **Conclusão antecipada:** concluir antes da data agendada ajusta `scheduled_at` para a data de conclusão.
 3. **Quilometragem:** só aumenta, tanto na edição do veículo quanto na conclusão de uma manutenção com km maior.
-4. **Cadastro de usuário:** cria o usuário, uma empresa "Frota de {nome}" e o vínculo `owner` numa única transação.
+4. **Manutenção periódica por km:** o lembrete vale só para o registro mais recente de cada serviço (mesma descrição) em cada veículo. Se o serviço é registrado de novo, o lembrete anterior deixa de aparecer.
+5. **Cadastro de usuário:** cria o usuário, uma empresa "Frota de {nome}" e o vínculo `owner` numa única transação.

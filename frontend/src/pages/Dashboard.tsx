@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CarFront, Users, Wrench, Wallet, AlertTriangle } from 'lucide-react';
+import { CarFront, Users, Wrench, Wallet, AlertTriangle, Gauge } from 'lucide-react';
 import api, { getErrorMessage } from '../lib/api.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useToast } from '../contexts/ToastContext.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
-import { date, money, vehicleStatusLabel } from '../lib/format.ts';
+import { date, km, money, remainingKmInfo, vehicleStatusLabel } from '../lib/format.ts';
 import type { Maintenance } from '../lib/format.ts';
+
+interface KmDue {
+    id: number;
+    description: string;
+    next_mileage: number;
+    remaining_km: number;
+    vehicle: { id: number; plate: string; model: string };
+}
 
 interface DashboardData {
     vehicles: { total: number; by_status: Record<string, number> };
     drivers: { active: number; cnh_expired: number; cnh_expiring: number };
-    maintenances: { open: number; cost_month: number; upcoming: Maintenance[] };
+    maintenances: { open: number; cost_month: number; upcoming: Maintenance[]; km_due: KmDue[] };
 }
 
 export function Dashboard() {
@@ -69,7 +77,27 @@ export function Dashboard() {
             {drivers.cnh_expired > 0 && (
                 <div className="alert-warning">
                     <AlertTriangle size={18} />
-                    <span>{drivers.cnh_expired} motorista(s) com CNH vencida. <Link to="/drivers">Ver motoristas</Link></span>
+                    <span>{drivers.cnh_expired} motorista(s) com CNH vencida. <Link to="/drivers?cnh=vencida">Ver motoristas</Link></span>
+                </div>
+            )}
+
+            {maintenances.km_due.length > 0 && (
+                <div className="card km-due">
+                    <h3 className="card-title"><Gauge size={18} /> Manutenções por quilometragem</h3>
+                    <ul className="upcoming-list">
+                        {maintenances.km_due.map((m) => {
+                            const info = remainingKmInfo(m.remaining_km);
+                            return (
+                                <li key={m.id}>
+                                    <div>
+                                        <strong className="plate">{m.vehicle.plate}</strong> <span className="muted">· {m.vehicle.model}</span>
+                                        <div className="small">{m.description} — próxima com {km(m.next_mileage)}</div>
+                                    </div>
+                                    <span className={`badge badge-${info.color}`}>{info.text}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
             )}
 

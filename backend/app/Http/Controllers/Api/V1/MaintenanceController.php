@@ -49,6 +49,7 @@ class MaintenanceController extends Controller
         ], $this->messages());
 
         $vehicle = Vehicle::findOrFail($data['vehicle_id']);
+        $this->ensureNextMileageIsAhead($data, null, $vehicle);
 
         if (! $request->user()->is_admin && ! $request->user()->belongsToCompany($vehicle->company_id)) {
             throw ValidationException::withMessages([
@@ -74,6 +75,7 @@ class MaintenanceController extends Controller
 
         $rules = array_map(fn ($r) => ['sometimes', ...$r], $this->rules());
         $data = $request->validate($rules, $this->messages());
+        $this->ensureNextMileageIsAhead($data, $maintenance, $maintenance->vehicle);
 
         return new MaintenanceResource($this->service->save($maintenance, $data));
     }
@@ -87,6 +89,24 @@ class MaintenanceController extends Controller
         return response()->json(['message' => 'Manutenção excluída com sucesso.']);
     }
 
+    /** A próxima troca precisa ficar à frente do km do serviço (ou do km atual do veículo). */
+    private function ensureNextMileageIsAhead(array $data, ?Maintenance $maintenance, Vehicle $vehicle): void
+    {
+        $next = $data['next_mileage'] ?? null;
+        if ($next === null) {
+            return;
+        }
+
+        $base = array_key_exists('mileage', $data) ? $data['mileage'] : $maintenance?->mileage;
+        $base ??= $vehicle->mileage;
+
+        if ((int) $next <= (int) $base) {
+            throw ValidationException::withMessages([
+                'next_mileage' => 'A próxima manutenção deve ser em um km maior que '.number_format((int) $base, 0, ',', '.').' km.',
+            ]);
+        }
+    }
+
     private function rules(): array
     {
         return [
@@ -96,6 +116,7 @@ class MaintenanceController extends Controller
             'completed_at' => ['nullable', 'date', 'after_or_equal:scheduled_at'],
             'cost' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'mileage' => ['nullable', 'integer', 'min:0', 'max:9999999'],
+            'next_mileage' => ['nullable', 'integer', 'min:1', 'max:9999999'],
             'status' => ['nullable', Rule::in(Maintenance::STATUSES)],
         ];
     }

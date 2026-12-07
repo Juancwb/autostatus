@@ -9,7 +9,7 @@
 | Hospedagem | Render (serviço web Docker + PostgreSQL gerenciado) |
 | Plataforma | Web (desktop e celular) |
 | Modo de codificação | Tradicional |
-| Testes | PHPUnit (46 testes) + GitHub Actions |
+| Testes | PHPUnit (48 testes) + GitHub Actions |
 
 ## 1. Visão geral
 
