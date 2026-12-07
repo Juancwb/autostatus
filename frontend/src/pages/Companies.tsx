@@ -1,18 +1,12 @@
 import { useState, useEffect } from 'react';
-import api from '../lib/api.ts';
+import api, { getErrorMessage } from '../lib/api.ts';
+import { useToast } from '../contexts/ToastContext.tsx';
 import { Building2, Save, Plus } from 'lucide-react';
 
-interface Company {
-    id: number;
-    name: string;
-    document: string | null;
-    phone: string | null;
-    address: string | null;
-    city: string | null;
-    state: string | null;
-}
+import type { Company } from '../lib/format.ts';
 
 export function Companies() {
+    const toast = useToast();
     const [companies, setCompanies] = useState<Company[]>([]);
     const [loading, setLoading] = useState(true);
     const [savingId, setSavingId] = useState<number | null>(null);
@@ -28,10 +22,10 @@ export function Companies() {
 
     async function loadCompanies() {
         try {
-            const response = await api.get('/v1/companies');
+            const response = await api.get('/companies');
             setCompanies(response.data.data);
         } catch (error) {
-            console.error('Erro ao buscar empresas', error);
+            toast.error(getErrorMessage(error, 'Erro ao carregar empresas.'));
         } finally {
             setLoading(false);
         }
@@ -48,7 +42,7 @@ export function Companies() {
         setSavingId(company.id);
 
         try {
-            await api.put(`/v1/companies/${company.id}`, {
+            await api.put(`/companies/${company.id}`, {
                 name: company.name,
                 document: company.document,
                 phone: company.phone,
@@ -56,9 +50,9 @@ export function Companies() {
                 city: company.city,
                 state: company.state
             });
-            alert('Empresa atualizada com sucesso!');
-        } catch (error: any) {
-            alert(error.response?.data?.message || 'Erro ao atualizar dados da empresa.');
+            toast.success('Empresa atualizada com sucesso!');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Erro ao atualizar dados da empresa.'));
         } finally {
             setSavingId(null);
         }
@@ -69,16 +63,16 @@ export function Companies() {
         setFormLoading(true);
 
         try {
-            const response = await api.post('/v1/companies', {
+            const response = await api.post('/companies', {
                 name: newName
             });
 
             setCompanies([response.data.data, ...companies]);
             setShowForm(false);
             setNewName('');
-            alert('Nova empresa criada com sucesso!');
-        } catch (error: any) {
-            alert(error.response?.data?.message || 'Erro ao criar nova empresa.');
+            toast.success('Nova empresa criada com sucesso!');
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Erro ao criar nova empresa.'));
         } finally {
             setFormLoading(false);
         }
@@ -131,7 +125,7 @@ export function Companies() {
                         <div key={company.id} className="card" style={{ animation: 'fadeIn 0.3s' }}>
                             <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-color)' }}>
                                 <Building2 size={20} />
-                                Empresa #{company.id}
+                                {company.name}
                             </h3>
 
                             <form

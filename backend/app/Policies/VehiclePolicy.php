@@ -4,59 +4,40 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Models\Vehicle;
-use Illuminate\Auth\Access\Response;
 
+/**
+ * Regra: o usuário só acessa registros das empresas às quais está vinculado.
+ * Administradores do sistema (is_admin) acessam tudo.
+ */
 class VehiclePolicy
 {
-    /**
-     * Bypass check for super admins.
-     */
-    public function before(User $user, string $ability): bool|null
+    public function before(User $user, string $ability): ?bool
     {
-        if ($user->is_admin) {
-            return true;
-        }
-
-        return null; // fall through
+        return $user->is_admin ? true : null;
     }
 
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return true; 
+        return true;
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, Vehicle $vehicle): bool
     {
-        return $user->companies()->where('company_id', $vehicle->company_id)->exists();
+        return $user->belongsToCompany($vehicle->company_id);
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return true; 
+        return true;
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Vehicle $vehicle): bool
     {
-        return $user->companies()->where('company_id', $vehicle->company_id)->exists();
+        return $user->belongsToCompany($vehicle->company_id);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, Vehicle $vehicle): bool
     {
-        return $user->companies()->where('company_id', $vehicle->company_id)->exists();
+        return $user->belongsToCompany($vehicle->company_id);
     }
 }

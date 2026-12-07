@@ -26,3 +26,6 @@ Thumbs.db
 
 # WSL
 *.swp
+# Arquivos da atividade (preenchidos localmente)
+*.docx
+PITESoftwareII.pdf

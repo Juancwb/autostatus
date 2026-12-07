@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import api from '../lib/api.ts';
+import api, { ensureCsrfCookie, getErrorMessage } from '../lib/api.ts';
 import { LogIn, AlertCircle } from 'lucide-react';
 
 export function Login() {
@@ -24,20 +24,14 @@ export function Login() {
             setError('');
 
             // Inicializa o CSRF Cookie do Laravel Sanctum
-            await api.get('/../sanctum/csrf-cookie');
+            await ensureCsrfCookie();
 
-            const response = await api.post('/v1/auth/login', { email, password });
+            const response = await api.post('/auth/login', { email, password });
 
             signIn(response.data.data.user);
             navigate('/dashboard');
-        } catch (err: any) {
-            if (err.response?.data?.errors?.email) {
-                setError(err.response.data.errors.email[0]);
-            } else if (err.response?.data?.message) {
-                setError(err.response.data.message);
-            } else {
-                setError('Erro ao realizar login. Tente novamente mais tarde.');
-            }
+        } catch (err) {
+            setError(getErrorMessage(err, 'Não foi possível concluir. Tente novamente.'));
         } finally {
             setLoading(false);
         }

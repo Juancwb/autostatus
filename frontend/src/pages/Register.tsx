@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import api from '../lib/api.ts';
+import api, { ensureCsrfCookie, getErrorMessage } from '../lib/api.ts';
 import { UserPlus, AlertCircle } from 'lucide-react';
 
 export function Register() {
@@ -30,7 +30,8 @@ export function Register() {
             setLoading(true);
             setError('');
 
-            const response = await api.post('/v1/auth/register', {
+            await ensureCsrfCookie();
+            const response = await api.post('/auth/register', {
                 name,
                 email,
                 password,
@@ -39,15 +40,8 @@ export function Register() {
 
             signIn(response.data.data.user);
             navigate('/dashboard');
-        } catch (err: any) {
-            if (err.response?.data?.errors) {
-                const firstError = Object.values(err.response.data.errors)[0] as string[];
-                setError(firstError[0] || 'Erro de validação');
-            } else if (err.response?.data?.message) {
-                setError(err.response.data.message);
-            } else {
-                setError('Erro ao realizar cadastro. Tente novamente mais tarde.');
-            }
+        } catch (err) {
+            setError(getErrorMessage(err, 'Não foi possível concluir. Tente novamente.'));
         } finally {
             setLoading(false);
         }
@@ -101,7 +95,7 @@ export function Register() {
                             id="password"
                             type="password"
                             className="form-control"
-                            placeholder="Mínimo 8 caracteres"
+                            placeholder="Mínimo 8 caracteres, com letras e números"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={loading}

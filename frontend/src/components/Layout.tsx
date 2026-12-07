@@ -1,6 +1,7 @@
 import { useAuth } from '../contexts/AuthContext.tsx';
 import api from '../lib/api.ts';
-import { LogOut, CarFront, LayoutDashboard, Menu, Building2 } from 'lucide-react';
+import { LogOut, CarFront, LayoutDashboard, Menu, Building2, Users, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
@@ -8,10 +9,11 @@ export function Layout({ children }: { children: ReactNode }) {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    const [menuOpen, setMenuOpen] = useState(false);
 
     async function handleSignOut() {
         try {
-            await api.post('/v1/auth/logout');
+            await api.post('/auth/logout');
         } catch (error) {
             console.error('Erro ao deslogar no servidor', error);
         } finally {
@@ -25,7 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
     return (
         <div className="layout-wrapper">
             {/* Sidebar */}
-            <aside className="sidebar">
+            <aside className={`sidebar ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
                 <div className="sidebar-brand">
                     <CarFront size={28} className="brand-icon" />
                     <h2>AutoStatus</h2>
@@ -39,6 +41,14 @@ export function Layout({ children }: { children: ReactNode }) {
                     <Link to="/vehicles" className={`nav-item ${isActive('/vehicles') ? 'active' : ''}`}>
                         <CarFront size={20} />
                         Minha Frota
+                    </Link>
+                    <Link to="/drivers" className={`nav-item ${isActive('/drivers') ? 'active' : ''}`}>
+                        <Users size={20} />
+                        Motoristas
+                    </Link>
+                    <Link to="/maintenances" className={`nav-item ${isActive('/maintenances') ? 'active' : ''}`}>
+                        <Wrench size={20} />
+                        Manutenções
                     </Link>
                     <Link to="/companies" className={`nav-item ${isActive('/companies') ? 'active' : ''}`}>
                         <Building2 size={20} />
@@ -61,7 +71,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {/* Main Content Area */}
             <div className="main-content">
                 <header className="topbar">
-                    <button className="mobile-toggle">
+                    <button className="mobile-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Abrir menu">
                         <Menu size={24} />
                     </button>
                     <div className="topbar-right">

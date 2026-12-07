@@ -48,6 +48,17 @@ class User extends Authenticatable
         ];
     }
 
+    /** IDs das empresas às quais o usuário está vinculado. */
+    public function companyIds(): \Illuminate\Support\Collection
+    {
+        return $this->companies()->pluck('companies.id');
+    }
+
+    public function belongsToCompany(?int $companyId): bool
+    {
+        return $companyId !== null && $this->companies()->where('companies.id', $companyId)->exists();
+    }
+
     public function companies()
     {
         return $this->belongsToMany(Company::class)

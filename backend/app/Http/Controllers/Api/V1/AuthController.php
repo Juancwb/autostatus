@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -18,24 +20,31 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], [
+            'email.unique' => 'Este e-mail já está cadastrado.',
+            'password.confirmed' => 'A confirmação de senha não confere.',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
+        // Usuário e sua frota inicial são criados juntos (ou nenhum dos dois).
+        $user = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+            ]);
 
-        $company = new Company([
-            'name' => 'Frota de ' . $user->name,
-        ]);
-        $company->owner_id = $user->id;
-        $company->save();
+            $company = new Company(['name' => 'Frota de '.$user->name]);
+            $company->owner_id = $user->id;
+            $company->save();
 
-        $user->companies()->attach($company->id, ['role' => 'owner']);
+            $user->companies()->attach($company->id, ['role' => 'owner']);
+
+            return $user;
+        });
 
         Auth::guard('web')->login($user);
+        $request->session()->regenerate();
 
         return response()->json([
             'data' => [

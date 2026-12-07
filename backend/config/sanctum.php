@@ -4,7 +4,11 @@ use Laravel\Sanctum\Sanctum;
 
 return [
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', 'app.autostatus.local,localhost,127.0.0.1,::1')),
+    // Domínios do front-end + o próprio domínio do APP_URL (produção).
+    'stateful' => array_filter(array_merge(
+        explode(',', env('SANCTUM_STATEFUL_DOMAINS', 'localhost,127.0.0.1,::1')),
+        [ltrim(Sanctum::currentApplicationUrlWithPort(), ',')]
+    )),
 
     'guard' => ['web'],
 
