@@ -2,7 +2,7 @@
 
 Roteiro entregue a cada colega testador. O objetivo é **validar** o sistema (ver se ele atende quem vai usá-lo), complementando a **verificação** feita pelos testes automatizados (ver [laudo-de-qualidade.md](laudo-de-qualidade.md)).
 
-- **Link do sistema:** _(preencher com o link do Render)_
+- **Link do sistema:** https://autostatus-mzs6.onrender.com
 - **Conta de demonstração:** `demo@autostatus.com` / `autostatus123` (ou crie a sua em "Crie agora")
 - **Tempo estimado:** 15 a 20 minutos
 - **Como registrar:** em cada caso marque ✅ (funcionou), ❌ (não funcionou) ou ⏭️ (não testou). Se falhar, **tire um print da tela** e descreva o que aconteceu.
