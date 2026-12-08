@@ -46,6 +46,12 @@ class DatabaseSeeder extends Seeder
             'cnh_number' => '10987654321', 'cnh_category' => 'B',
             'cnh_expires_at' => now()->addDays(20), 'phone' => '11912345678',
         ]);
+        // CNH vencida: exemplo para o alerta do Dashboard.
+        Driver::create([
+            'company_id' => $company->id, 'name' => 'Roberto Almeida', 'cpf' => '39053344705',
+            'cnh_number' => '98765432109', 'cnh_category' => 'C',
+            'cnh_expires_at' => now()->subMonths(2), 'phone' => '11955554444',
+        ]);
 
         $strada = Vehicle::create([
             'company_id' => $company->id, 'driver_id' => $ana->id, 'plate' => 'BRA2E19',

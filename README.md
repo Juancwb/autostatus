@@ -5,6 +5,7 @@ Sistema web para controle de frotas: veículos, motoristas e manutenções, com 
 **Projeto Integrador Transdisciplinar em Engenharia de Software II**
 
 - **Sistema no ar:** https://autostatus-mzs6.onrender.com
+- **Vídeo de apresentação:** https://www.youtube.com/watch?v=x4Ekmz5rkz8
   - Conta de demonstração: `demo@autostatus.com` / `autostatus123`
   - O servidor gratuito "dorme" quando fica parado: a primeira abertura pode levar até 1 minuto.
 - **Back-end:** PHP 8.3 · Laravel 12 (MVC) · **Banco:** PostgreSQL 16
